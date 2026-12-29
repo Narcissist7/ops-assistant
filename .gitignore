@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Local tools ###
+.mcp.json
+node_modules/
