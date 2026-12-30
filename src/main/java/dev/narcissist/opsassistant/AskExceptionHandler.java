@@ -29,4 +29,10 @@ public class AskExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
                 "Something went wrong while asking the AI model.");
     }
+
+    @ExceptionHandler(EmptyAnswerException.class)
+    public ProblemDetail handleEmptyAnswer() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY,
+                "The AI model returned an empty answer, please try again.");
+    }
 }

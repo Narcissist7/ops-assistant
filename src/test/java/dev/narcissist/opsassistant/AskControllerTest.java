@@ -111,4 +111,15 @@ class AskControllerTest {
 			{"question": "How do I fix it?"}""")
 				.andExpect(status().isGatewayTimeout());
 	}
+
+	@Test
+	void blankAnswerReturns502() throws Exception {
+		when(chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
+		when(chatModel.call(any(Prompt.class)))
+				.thenReturn(new ChatResponse(List.of(new Generation(new AssistantMessage(" ")))));
+
+		ask("""
+			{"question": "How do I fix it?"}""")
+				.andExpect(status().isBadGateway());
+	}
 }
