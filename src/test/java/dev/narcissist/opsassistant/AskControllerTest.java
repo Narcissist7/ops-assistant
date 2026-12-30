@@ -1,7 +1,10 @@
 package dev.narcissist.opsassistant;
 
+import java.io.IOException;
+import java.net.ConnectException;
 import java.util.List;
 
+import io.netty.handler.timeout.ReadTimeoutException;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -18,6 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.web.client.ResourceAccessException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -85,4 +89,26 @@ class AskControllerTest {
 		return mockMvc.perform(post("/ask").contentType(MediaType.APPLICATION_JSON).content(json));
 	}
 
+	@Test
+	void ollamaDownReturns503() throws Exception {
+		when(chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
+		when(chatModel.call(any(Prompt.class)))
+				.thenThrow(new ResourceAccessException("down", new ConnectException("Connection refused")));
+
+		ask("""
+			{"question": "How do I fix it?"}""")
+				.andExpect(status().isServiceUnavailable());
+	}
+
+	@Test
+	void ollamaTooSlowReturns504() throws Exception {
+		when(chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
+		when(chatModel.call(any(Prompt.class)))
+				.thenThrow(new ResourceAccessException("slow",
+						new IOException("read failed", new ReadTimeoutException())));
+
+		ask("""
+			{"question": "How do I fix it?"}""")
+				.andExpect(status().isGatewayTimeout());
+	}
 }
